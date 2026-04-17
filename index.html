@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChefVazio Pro - Gestão & IA</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .premium-gradient { background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%); }
+        .free-badge { background: #e2e8f0; color: #475569; }
+        .premium-badge { background: #fef3c7; color: #d97706; border: 1px solid #f59e0b; }
+        .glass { background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(10px); }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen font-sans pb-20">
+
+    <header class="bg-white border-b p-4 sticky top-0 z-40 shadow-sm">
+        <div class="max-w-md mx-auto flex justify-between items-center">
+            <h1 class="text-xl font-black text-slate-800 flex items-center gap-2">
+                <i data-lucide="utensils" class="text-emerald-500"></i> ChefVazio
+            </h1>
+            <div id="userStatus" class="text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-tighter cursor-pointer" onclick="toggleAssinatura()">
+                Plano Gratuito
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-md mx-auto p-4 space-y-6">
+        
+        <section class="bg-white p-5 rounded-3xl shadow-sm border border-slate-200">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-sm font-bold text-slate-700 uppercase">Resumo Calórico</h2>
+                <span class="free-badge text-[10px] px-2 py-0.5 rounded">Grátis</span>
+            </div>
+            <div class="flex items-end gap-2">
+                <span id="totalCalorias" class="text-4xl font-black text-emerald-600">0</span>
+                <span class="text-slate-400 font-medium mb-1">kcal no total</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-2 italic">Cálculo baseado no seu estoque atual.</p>
+        </section>
+
+        <section class="bg-white p-5 rounded-3xl shadow-sm border border-slate-200">
+            <h2 class="text-xs font-bold text-slate-400 mb-3 uppercase tracking-widest">Novo Item</h2>
+            <div class="space-y-3">
+                <input type="text" id="itemNome" placeholder="Ex: Arroz, Frango, Ovo..." class="w-full border-slate-200 border rounded-xl px-4 py-3 outline-emerald-500 text-sm">
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="space-y-1">
+                        <label class="text-[10px] font-bold text-slate-400 ml-1">VALIDADE</label>
+                        <input type="date" id="itemData" class="w-full border-slate-200 border rounded-xl px-4 py-2 outline-emerald-500 text-sm">
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-[10px] font-bold text-slate-400 ml-1">QTD (G ou UN)</label>
+                        <input type="number" id="itemQtd" placeholder="Ex: 200" class="w-full border-slate-200 border rounded-xl px-4 py-2 outline-emerald-500 text-sm">
+                    </div>
+                </div>
+                <button onclick="adicionarItem()" class="w-full bg-slate-900 text-white font-bold py-3 rounded-xl hover:bg-slate-800 transition flex justify-center items-center gap-2">
+                    <i data-lucide="plus" size="18"></i> Adicionar
+                </button>
+            </div>
+        </section>
+
+        <section id="secaoIA" class="relative group">
+            <div id="bloqueioIA" class="absolute inset-0 bg-slate-900/40 backdrop-blur-[2px] z-20 rounded-3xl flex flex-col items-center justify-center text-white p-6 text-center">
+                <i data-lucide="lock" class="mb-2"></i>
+                <h3 class="font-bold">Receitas IA Disponíveis</h3>
+                <p class="text-xs opacity-90 mb-4">Assine o Pro por R$ 16,90/mês para desbloquear receitas inteligentes.</p>
+                <button onclick="assinar()" class="bg-white text-slate-900 px-6 py-2 rounded-full font-bold text-sm shadow-xl">Assinar Agora</button>
+            </div>
+
+            <div class="premium-gradient p-6 rounded-3xl text-white shadow-xl opacity-50">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <span class="bg-white/20 text-[10px] px-2 py-1 rounded-full uppercase font-bold tracking-widest">Chef IA Pro</span>
+                        <h3 id="iaTitulo" class="text-xl font-bold mt-2">Pronto para cozinhar?</h3>
+                        <p id="iaDesc" class="text-indigo-100 text-xs mt-1 italic">Vou analisar seu estoque...</p>
+                    </div>
+                    <i data-lucide="sparkles" class="text-white/40"></i>
+                </div>
+                <button onclick="gerarReceitaIA()" class="mt-6 w-full bg-white text-indigo-600 font-black py-3 rounded-xl shadow-lg uppercase text-xs tracking-wider">Gerar Receita Mágica</button>
+            </div>
+        </section>
+
+        <section class="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
+            <h2 class="p-5 text-xs font-bold text-slate-400 border-b uppercase tracking-widest">Sua Despensa</h2>
+            <ul id="listaItens" class="divide-y divide-slate-50"></ul>
+        </section>
+
+    </main>
+
+    <div id="modalPro" class="fixed inset-0 bg-black/80 z-50 hidden p-4 flex items-center justify-center">
+        <div class="bg-white w-full max-w-md rounded-3xl max-h-[90vh] overflow-y-auto relative">
+            <button onclick="fecharModal()" class="absolute right-4 top-4 bg-slate-100 p-2 rounded-full text-slate-500"><i data-lucide="x" size="20"></i></button>
+            <div id="conteudoModal" class="p-8"></div>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        // Tabela Nutricional Simples (Calorias por 100g ou Unidade)
+        const tabelaCalorias = {
+            "frango": 165, "carne": 250, "ovo": 78, "arroz": 130, "feijao": 90, 
+            "leite": 42, "pao": 265, "queijo": 400, "tomate": 18, "alface": 15
+        };
+
+        let isPremium = false;
+        let inventario = JSON.parse(localStorage.getItem('chefVazio_v2')) || [];
+
+        function renderizar() {
+            const lista = document.getElementById('listaItens');
+            const statusBadge = document.getElementById('userStatus');
+            const bloqueioIA = document.getElementById('bloqueioIA');
+            const secaoIAContainer = document.querySelector('#secaoIA > div');
+            
+            // Controle de Assinatura
+            if(isPremium) {
+                statusBadge.innerText = "Plano PRO";
+                statusBadge.className = "text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-tighter premium-badge";
+                bloqueioIA.classList.add('hidden');
+                secaoIAContainer.classList.remove('opacity-50');
+            } else {
+                statusBadge.innerText = "Plano Gratuito";
+                statusBadge.className = "text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-tighter free-badge";
+                bloqueioIA.classList.remove('hidden');
+                secaoIAContainer.classList.add('opacity-50');
+            }
+
+            lista.innerHTML = '';
+            let totalCal = 0;
+
+            inventario.forEach((item, index) => {
+                const calBase = tabelaCalorias[item.nome.toLowerCase()] || 50; // default 50
+                const calItem = item.nome.toLowerCase() === "ovo" ? calBase * item.qtd : (calBase * item.qtd) / 100;
+                totalCal += calItem;
+
+                lista.innerHTML += `
+                    <li class="p-5 flex justify-between items-center">
+                        <div>
+                            <p class="font-bold text-slate-800">${item.nome} <span class="text-[10px] text-slate-400 font-normal">(${item.qtd}g/un)</span></p>
+                            <p class="text-[10px] text-emerald-500 font-bold uppercase tracking-widest">${Math.round(calItem)} kcal</p>
+                        </div>
+                        <button onclick="removerItem(${index})" class="text-slate-300 hover:text-red-500 transition">
+                            <i data-lucide="trash-2" size="18"></i>
+                        </button>
+                    </li>
+                `;
+            });
+
+            document.getElementById('totalCalorias').innerText = Math.round(totalCal);
+            lucide.createIcons();
+        }
+
+        function adicionarItem() {
+            const nome = document.getElementById('itemNome').value;
+            const data = document.getElementById('itemData').value;
+            const qtd = document.getElementById('itemQtd').value;
+
+            if(!nome || !data || !qtd) return alert("Preencha todos os campos!");
+
+            inventario.push({ nome, data, qtd: parseFloat(qtd) });
+            localStorage.setItem('chefVazio_v2', JSON.stringify(inventario));
+            renderizar();
+            
+            document.getElementById('itemNome').value = '';
+            document.getElementById('itemQtd').value = '';
+        }
+
+        function removerItem(i) {
+            inventario.splice(i, 1);
+            localStorage.setItem('chefVazio_v2', JSON.stringify(inventario));
+            renderizar();
+        }
+
+        function assinar() {
+            if(confirm("Deseja assinar o Plano PRO por R$ 16,90/mês?")) {
+                isPremium = true;
+                renderizar();
+            }
+        }
+
+        function toggleAssinatura() {
+            isPremium = !isPremium;
+            renderizar();
+        }
+
+        function gerarReceitaIA() {
+            if(!isPremium) return;
+            if(inventario.length === 0) return alert("Adicione itens primeiro!");
+
+            const modal = document.getElementById('modalPro');
+            const conteudo = document.getElementById('conteudoModal');
+            const principal = inventario[0].nome;
+
+            conteudo.innerHTML = `
+                <span class="premium-gradient text-white text-[10px] px-3 py-1 rounded-full font-bold uppercase">Exclusivo Pro</span>
+                <h2 class="text-3xl font-black text-slate-800 mt-4 leading-tight">Gourmet de ${principal} ao Chef IA</h2>
+                
+                <div class="mt-6 space-y-4">
+                    <div class="p-4 bg-indigo-50 rounded-2xl border border-indigo-100 text-sm text-indigo-700">
+                        <strong>Dica do Chef:</strong> O preparo de <strong>${principal}</strong> exige controle térmico para manter a suculência e os nutrientes.
+                    </div>
+
+                    <h4 class="font-bold text-slate-800 flex items-center gap-2">
+                        <i data-lucide="list-checks" size="18" class="text-indigo-500"></i> Preparo Detalhado
+                    </h4>
+                    
+                    <ol class="space-y-4 text-sm text-slate-600">
+                        <li class="flex gap-3">
+                            <b class="text-indigo-500">01.</b>
+                            <span>Higienize o(a) ${principal} e tempere com ervas finas para realçar o sabor sem aumentar as calorias.</span>
+                        </li>
+                        <li class="flex gap-3">
+                            <b class="text-indigo-500">02.</b>
+                            <span>Em fogo médio, utilize uma técnica de selagem por 4 minutos para criar uma crosta de sabor.</span>
+                        </li>
+                        <li class="flex gap-3">
+                            <b class="text-indigo-500">03.</b>
+                            <span>Finalize com o acompanhamento de sua escolha que temos no estoque.</span>
+                        </li>
+                    </ol>
+
+                    <div class="pt-6 border-t mt-6">
+                        <p class="text-[10px] font-bold text-slate-400 mb-3 uppercase tracking-widest">Aprenda visualmente</p>
+                        <a href="https://www.youtube.com/results?search_query=como+preparar+${principal}+profissional" target="_blank" 
+                           class="flex items-center justify-between bg-slate-900 text-white p-4 rounded-2xl hover:bg-indigo-600 transition">
+                            <div class="flex items-center gap-3">
+                                <i data-lucide="play-circle" class="text-red-400"></i>
+                                <span class="font-bold text-sm">Ver Vídeo Tutorial</span>
+                            </div>
+                            <i data-lucide="external-link" size="16"></i>
+                        </a>
+                    </div>
+                </div>
+            `;
+            modal.classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function fecharModal() {
+            document.getElementById('modalPro').classList.add('hidden');
+        }
+
+        renderizar();
+    </script>
+</body>
+</html>
